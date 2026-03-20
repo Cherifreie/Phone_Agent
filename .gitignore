@@ -65,3 +65,8 @@ tools/platform-tools/
 interactive.local.cmd
 .env
 .env.*
+phone_agent_data.sqlite3
+reports/plan_testset_outputs.json
+reports/plan_testset_outputs.md
+reports/plan_eval_results.json
+reports/plan_eval_results.md
