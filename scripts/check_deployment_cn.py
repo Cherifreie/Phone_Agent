@@ -36,8 +36,7 @@ if __name__ == "__main__":
     parser.add_argument(
         "--messages-file",
         type=str,
-        default="scripts/sample_messages.json",
-        help="包含测试消息的 JSON 文件路径 (默认: scripts/sample_messages.json)",
+        help="可选，自定义测试消息 JSON 文件路径",
     )
 
     parser.add_argument(
@@ -58,13 +57,15 @@ if __name__ == "__main__":
 
     args = parser.parse_args()
 
-    # 读取测试消息
-    if not os.path.exists(args.messages_file):
-        print(f"错误: 消息文件 {args.messages_file} 不存在")
-        exit(1)
+    if args.messages_file:
+        if not os.path.exists(args.messages_file):
+            print(f"错误: 消息文件 {args.messages_file} 不存在")
+            exit(1)
 
-    with open(args.messages_file) as f:
-        messages = json.load(f)
+        with open(args.messages_file, encoding="utf-8") as f:
+            messages = json.load(f)
+    else:
+        messages = [{"role": "user", "content": "你好，请返回一句简短确认。"}]
 
     base_url = args.base_url
     api_key = args.apikey
@@ -73,7 +74,7 @@ if __name__ == "__main__":
     print(f"开始测试模型推理...")
     print(f"Base URL: {base_url}")
     print(f"Model: {model}")
-    print(f"Messages file: {args.messages_file}")
+    print(f"Messages file: {args.messages_file or '内置最小消息'}")
     print("=" * 80)
 
     try:

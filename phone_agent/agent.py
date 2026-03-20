@@ -2,13 +2,20 @@
 
 import json
 import traceback
+from datetime import datetime, timezone
 from dataclasses import dataclass
 from typing import Any, Callable
+from uuid import uuid4
 
 from phone_agent.actions import ActionHandler
 from phone_agent.actions.handler import do, finish, parse_action
+from phone_agent.compiler.planner_client import PlannerClient
 from phone_agent.config import get_messages, get_system_prompt
+from phone_agent.config.feature_flags import FeatureFlags
 from phone_agent.device_factory import get_device_factory
+from phone_agent.governor import ExecutionSnapshot, SimpleExecutionGovernor
+from phone_agent.memory import MemoryRepository, TaskLogRecord
+from phone_agent.middleware import FirstTurnBootstrapManager, PreparedFirstTurn
 from phone_agent.model import ModelClient, ModelConfig
 from phone_agent.model.client import MessageBuilder
 
@@ -22,10 +29,18 @@ class AgentConfig:
     lang: str = "cn"
     system_prompt: str | None = None
     verbose: bool = True
+    app_hint: str | None = None
+    memory_db_path: str = "phone_agent_data.sqlite3"
+    max_profile_chars: int = 600
+    feature_flags: FeatureFlags | None = None
+    planner_mode: str = "rule"
+    planner_model_config: ModelConfig | None = None
 
     def __post_init__(self):
         if self.system_prompt is None:
             self.system_prompt = get_system_prompt(self.lang)
+        if self.feature_flags is None:
+            self.feature_flags = FeatureFlags.from_env()
 
 
 @dataclass
@@ -80,6 +95,30 @@ class PhoneAgent:
 
         self._context: list[dict[str, Any]] = []
         self._step_count = 0
+        self._current_task: str | None = None
+        self._prepared_first_turn: PreparedFirstTurn | None = None
+        self._action_history: list[str] = []
+        self._memory_repository: MemoryRepository | None = None
+        self._bootstrap_manager: FirstTurnBootstrapManager | None = None
+        self._execution_governor: SimpleExecutionGovernor | None = None
+
+        if (
+            self.agent_config.feature_flags.enable_first_turn_enhancement
+            or self.agent_config.feature_flags.enable_task_logging
+        ):
+            self._memory_repository = MemoryRepository(self.agent_config.memory_db_path)
+        if self.agent_config.feature_flags.enable_first_turn_enhancement:
+            self._bootstrap_manager = FirstTurnBootstrapManager(
+                repository=self._memory_repository or MemoryRepository(self.agent_config.memory_db_path),
+                max_profile_chars=self.agent_config.max_profile_chars,
+                planner_client=(
+                    PlannerClient(self.agent_config.planner_model_config or self.model_config)
+                    if self.agent_config.planner_mode == "model"
+                    else None
+                ),
+            )
+        if self.agent_config.feature_flags.enable_execution_governor:
+            self._execution_governor = SimpleExecutionGovernor()
 
     def run(self, task: str) -> str:
         """
@@ -93,11 +132,15 @@ class PhoneAgent:
         """
         self._context = []
         self._step_count = 0
+        self._current_task = task
+        self._prepared_first_turn = None
+        self._action_history = []
 
         # First step with user prompt
         result = self._execute_step(task, is_first=True)
 
         if result.finished:
+            self._finalize_task(result.message or "Task completed")
             return result.message or "Task completed"
 
         # Continue until finished or max steps reached
@@ -105,8 +148,10 @@ class PhoneAgent:
             result = self._execute_step(is_first=False)
 
             if result.finished:
+                self._finalize_task(result.message or "Task completed")
                 return result.message or "Task completed"
 
+        self._finalize_task("Max steps reached")
         return "Max steps reached"
 
     def step(self, task: str | None = None) -> StepResult:
@@ -132,6 +177,9 @@ class PhoneAgent:
         """Reset the agent state for a new task."""
         self._context = []
         self._step_count = 0
+        self._current_task = None
+        self._prepared_first_turn = None
+        self._action_history = []
 
     def _execute_step(
         self, user_prompt: str | None = None, is_first: bool = False
@@ -151,7 +199,7 @@ class PhoneAgent:
             )
 
             screen_info = MessageBuilder.build_screen_info(current_app)
-            text_content = f"{user_prompt}\n\n{screen_info}"
+            text_content = f"{self._prepare_first_turn_prompt(user_prompt or '')}\n\n{screen_info}"
 
             self._context.append(
                 MessageBuilder.create_user_message(
@@ -160,7 +208,8 @@ class PhoneAgent:
             )
         else:
             screen_info = MessageBuilder.build_screen_info(current_app)
-            text_content = f"** Screen Info **\n\n{screen_info}"
+            execution_context = self._build_followup_execution_context(current_app)
+            text_content = f"{execution_context}\n\n** Screen Info **\n\n{screen_info}"
 
             self._context.append(
                 MessageBuilder.create_user_message(
@@ -216,6 +265,8 @@ class PhoneAgent:
                 finish(message=str(e)), screenshot.width, screenshot.height
             )
 
+        self._record_action(action, result.message)
+
         # Add assistant response to context
         self._context.append(
             MessageBuilder.create_assistant_message(
@@ -251,3 +302,91 @@ class PhoneAgent:
     def step_count(self) -> int:
         """Get the current step count."""
         return self._step_count
+
+    def _prepare_first_turn_prompt(self, task: str) -> str:
+        if not self._bootstrap_manager:
+            return task
+
+        try:
+            self._prepared_first_turn = self._bootstrap_manager.prepare(
+                raw_query=task,
+                app_hint=self.agent_config.app_hint,
+            )
+            return self._prepared_first_turn.first_turn_context
+        except Exception:
+            if self.agent_config.verbose:
+                traceback.print_exc()
+            self._prepared_first_turn = None
+            return task
+
+    def _record_action(self, action: dict[str, Any] | None, message: str | None) -> None:
+        if not action:
+            return
+
+        action_name = action.get("action") or action.get("_metadata", "unknown")
+        detail = (
+            action.get("app")
+            or action.get("message")
+            or action.get("text")
+            or action.get("duration")
+        )
+        summary = str(action_name)
+        if detail:
+            summary = f"{summary}({detail})"
+        if message:
+            summary = f"{summary} -> {message}"
+        self._action_history.append(summary)
+
+    def _finalize_task(self, final_message: str) -> None:
+        if (
+            not self._memory_repository
+            or not self.agent_config.feature_flags.enable_task_logging
+            or not self._current_task
+        ):
+            return
+
+        compiled_task = (
+            self._prepared_first_turn.compiled_task
+            if self._prepared_first_turn
+            else {
+                "task_type": "agent",
+                "task_summary": self._current_task,
+            }
+        )
+        record = TaskLogRecord(
+            task_id=str(uuid4()),
+            task_type=str(compiled_task["task_type"]),
+            app=self.agent_config.app_hint,
+            raw_query=self._current_task,
+            task_summary=str(compiled_task["task_summary"]),
+            trajectory_summary=self._build_trajectory_summary(),
+            result_summary=final_message,
+            created_at=datetime.now(timezone.utc).isoformat(),
+        )
+        try:
+            self._memory_repository.write_task_log(record)
+        except Exception:
+            if self.agent_config.verbose:
+                traceback.print_exc()
+
+    def _build_trajectory_summary(self) -> str:
+        if not self._action_history:
+            return "任务在首轮即终止，未产生有效设备动作。"
+        actions = "；".join(self._action_history[:5])
+        return f"共执行 {len(self._action_history)} 步，关键动作：{actions}"
+
+    def _build_followup_execution_context(self, current_app: str) -> str:
+        if not self._execution_governor or not self._current_task:
+            return "【执行态治理】\n根据当前页面继续推进任务。"
+
+        compiled_task = self._prepared_first_turn.compiled_task if self._prepared_first_turn else {}
+        snapshot = ExecutionSnapshot(
+            step_count=self._step_count,
+            current_app=current_app,
+            task_type=str(compiled_task.get("task_type", "agent")),
+            task_summary=str(compiled_task.get("task_summary", self._current_task)),
+            raw_query=self._current_task,
+            missing_info=[str(item) for item in compiled_task.get("missing_info", [])],
+            recent_actions=self._action_history,
+        )
+        return self._execution_governor.build_context(snapshot)

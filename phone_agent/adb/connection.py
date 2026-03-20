@@ -4,9 +4,11 @@ import subprocess
 import time
 from dataclasses import dataclass
 from enum import Enum
-from typing import Optional
+from typing import Callable
 
 from phone_agent.config.timing import TIMING_CONFIG
+
+CommandRunner = Callable[..., subprocess.CompletedProcess]
 
 
 class ConnectionType(Enum):
@@ -44,7 +46,12 @@ class ADBConnection:
         >>> conn.disconnect("192.168.1.100:5555")
     """
 
-    def __init__(self, adb_path: str = "adb"):
+    def __init__(
+        self,
+        adb_path: str = "adb",
+        command_runner: CommandRunner = subprocess.run,
+        sleep_fn: Callable[[float], None] = time.sleep,
+    ):
         """
         Initialize ADB connection manager.
 
@@ -52,6 +59,8 @@ class ADBConnection:
             adb_path: Path to ADB executable.
         """
         self.adb_path = adb_path
+        self.command_runner = command_runner
+        self.sleep_fn = sleep_fn
 
     def connect(self, address: str, timeout: int = 10) -> tuple[bool, str]:
         """
@@ -73,7 +82,7 @@ class ADBConnection:
             address = f"{address}:5555"  # Default ADB port
 
         try:
-            result = subprocess.run(
+            result = self.command_runner(
                 [self.adb_path, "connect", address],
                 capture_output=True,
                 text=True,
@@ -109,7 +118,13 @@ class ADBConnection:
             if address:
                 cmd.append(address)
 
-            result = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", timeout=5)
+            result = self.command_runner(
+                cmd,
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                timeout=5,
+            )
 
             output = result.stdout + result.stderr
             return True, output.strip() or "Disconnected"
@@ -125,7 +140,7 @@ class ADBConnection:
             List of DeviceInfo objects.
         """
         try:
-            result = subprocess.run(
+            result = self.command_runner(
                 [self.adb_path, "devices", "-l"],
                 capture_output=True,
                 text=True,
@@ -241,12 +256,18 @@ class ADBConnection:
                 cmd.extend(["-s", device_id])
             cmd.extend(["tcpip", str(port)])
 
-            result = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", timeout=10)
+            result = self.command_runner(
+                cmd,
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                timeout=10,
+            )
 
             output = result.stdout + result.stderr
 
             if "restarting" in output.lower() or result.returncode == 0:
-                time.sleep(TIMING_CONFIG.connection.adb_restart_delay)
+                self.sleep_fn(TIMING_CONFIG.connection.adb_restart_delay)
                 return True, f"TCP/IP mode enabled on port {port}"
             else:
                 return False, output.strip()
@@ -270,7 +291,13 @@ class ADBConnection:
                 cmd.extend(["-s", device_id])
             cmd.extend(["shell", "ip", "route"])
 
-            result = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", timeout=5)
+            result = self.command_runner(
+                cmd,
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                timeout=5,
+            )
 
             # Parse IP from route output
             for line in result.stdout.split("\n"):
@@ -282,7 +309,7 @@ class ADBConnection:
 
             # Alternative: try wlan0 interface
             cmd[-1] = "ip addr show wlan0"
-            result = subprocess.run(
+            result = self.command_runner(
                 cmd[:-1] + ["shell", "ip", "addr", "show", "wlan0"],
                 capture_output=True,
                 text=True,
@@ -311,14 +338,14 @@ class ADBConnection:
         """
         try:
             # Kill server
-            subprocess.run(
+            self.command_runner(
                 [self.adb_path, "kill-server"], capture_output=True, timeout=5
             )
 
-            time.sleep(TIMING_CONFIG.connection.server_restart_delay)
+            self.sleep_fn(TIMING_CONFIG.connection.server_restart_delay)
 
             # Start server
-            subprocess.run(
+            self.command_runner(
                 [self.adb_path, "start-server"], capture_output=True, timeout=5
             )
 

@@ -1,15 +1,19 @@
 """Device control utilities for Android automation."""
 
-import os
 import subprocess
 import time
-from typing import List, Optional, Tuple
+from typing import Callable
 
 from phone_agent.config.apps import APP_PACKAGES
 from phone_agent.config.timing import TIMING_CONFIG
 
+CommandRunner = Callable[..., subprocess.CompletedProcess]
 
-def get_current_app(device_id: str | None = None) -> str:
+
+def get_current_app(
+    device_id: str | None = None,
+    command_runner: CommandRunner = subprocess.run,
+) -> str:
     """
     Get the currently focused app name.
 
@@ -21,8 +25,11 @@ def get_current_app(device_id: str | None = None) -> str:
     """
     adb_prefix = _get_adb_prefix(device_id)
 
-    result = subprocess.run(
-        adb_prefix + ["shell", "dumpsys", "window"], capture_output=True, text=True, encoding="utf-8"
+    result = command_runner(
+        adb_prefix + ["shell", "dumpsys", "window"],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
     )
     output = result.stdout
     if not output:
@@ -39,7 +46,12 @@ def get_current_app(device_id: str | None = None) -> str:
 
 
 def tap(
-    x: int, y: int, device_id: str | None = None, delay: float | None = None
+    x: int,
+    y: int,
+    device_id: str | None = None,
+    delay: float | None = None,
+    command_runner: CommandRunner = subprocess.run,
+    sleep_fn: Callable[[float], None] = time.sleep,
 ) -> None:
     """
     Tap at the specified coordinates.
@@ -55,14 +67,19 @@ def tap(
 
     adb_prefix = _get_adb_prefix(device_id)
 
-    subprocess.run(
+    command_runner(
         adb_prefix + ["shell", "input", "tap", str(x), str(y)], capture_output=True
     )
-    time.sleep(delay)
+    sleep_fn(delay)
 
 
 def double_tap(
-    x: int, y: int, device_id: str | None = None, delay: float | None = None
+    x: int,
+    y: int,
+    device_id: str | None = None,
+    delay: float | None = None,
+    command_runner: CommandRunner = subprocess.run,
+    sleep_fn: Callable[[float], None] = time.sleep,
 ) -> None:
     """
     Double tap at the specified coordinates.
@@ -78,14 +95,14 @@ def double_tap(
 
     adb_prefix = _get_adb_prefix(device_id)
 
-    subprocess.run(
+    command_runner(
         adb_prefix + ["shell", "input", "tap", str(x), str(y)], capture_output=True
     )
-    time.sleep(TIMING_CONFIG.device.double_tap_interval)
-    subprocess.run(
+    sleep_fn(TIMING_CONFIG.device.double_tap_interval)
+    command_runner(
         adb_prefix + ["shell", "input", "tap", str(x), str(y)], capture_output=True
     )
-    time.sleep(delay)
+    sleep_fn(delay)
 
 
 def long_press(
@@ -94,6 +111,8 @@ def long_press(
     duration_ms: int = 3000,
     device_id: str | None = None,
     delay: float | None = None,
+    command_runner: CommandRunner = subprocess.run,
+    sleep_fn: Callable[[float], None] = time.sleep,
 ) -> None:
     """
     Long press at the specified coordinates.
@@ -110,12 +129,12 @@ def long_press(
 
     adb_prefix = _get_adb_prefix(device_id)
 
-    subprocess.run(
+    command_runner(
         adb_prefix
         + ["shell", "input", "swipe", str(x), str(y), str(x), str(y), str(duration_ms)],
         capture_output=True,
     )
-    time.sleep(delay)
+    sleep_fn(delay)
 
 
 def swipe(
@@ -126,6 +145,8 @@ def swipe(
     duration_ms: int | None = None,
     device_id: str | None = None,
     delay: float | None = None,
+    command_runner: CommandRunner = subprocess.run,
+    sleep_fn: Callable[[float], None] = time.sleep,
 ) -> None:
     """
     Swipe from start to end coordinates.
@@ -150,7 +171,7 @@ def swipe(
         duration_ms = int(dist_sq / 1000)
         duration_ms = max(1000, min(duration_ms, 2000))  # Clamp between 1000-2000ms
 
-    subprocess.run(
+    command_runner(
         adb_prefix
         + [
             "shell",
@@ -164,10 +185,15 @@ def swipe(
         ],
         capture_output=True,
     )
-    time.sleep(delay)
+    sleep_fn(delay)
 
 
-def back(device_id: str | None = None, delay: float | None = None) -> None:
+def back(
+    device_id: str | None = None,
+    delay: float | None = None,
+    command_runner: CommandRunner = subprocess.run,
+    sleep_fn: Callable[[float], None] = time.sleep,
+) -> None:
     """
     Press the back button.
 
@@ -180,13 +206,18 @@ def back(device_id: str | None = None, delay: float | None = None) -> None:
 
     adb_prefix = _get_adb_prefix(device_id)
 
-    subprocess.run(
+    command_runner(
         adb_prefix + ["shell", "input", "keyevent", "4"], capture_output=True
     )
-    time.sleep(delay)
+    sleep_fn(delay)
 
 
-def home(device_id: str | None = None, delay: float | None = None) -> None:
+def home(
+    device_id: str | None = None,
+    delay: float | None = None,
+    command_runner: CommandRunner = subprocess.run,
+    sleep_fn: Callable[[float], None] = time.sleep,
+) -> None:
     """
     Press the home button.
 
@@ -199,14 +230,18 @@ def home(device_id: str | None = None, delay: float | None = None) -> None:
 
     adb_prefix = _get_adb_prefix(device_id)
 
-    subprocess.run(
+    command_runner(
         adb_prefix + ["shell", "input", "keyevent", "KEYCODE_HOME"], capture_output=True
     )
-    time.sleep(delay)
+    sleep_fn(delay)
 
 
 def launch_app(
-    app_name: str, device_id: str | None = None, delay: float | None = None
+    app_name: str,
+    device_id: str | None = None,
+    delay: float | None = None,
+    command_runner: CommandRunner = subprocess.run,
+    sleep_fn: Callable[[float], None] = time.sleep,
 ) -> bool:
     """
     Launch an app by name.
@@ -228,7 +263,7 @@ def launch_app(
     adb_prefix = _get_adb_prefix(device_id)
     package = APP_PACKAGES[app_name]
 
-    subprocess.run(
+    command_runner(
         adb_prefix
         + [
             "shell",
@@ -241,7 +276,7 @@ def launch_app(
         ],
         capture_output=True,
     )
-    time.sleep(delay)
+    sleep_fn(delay)
     return True
 
 

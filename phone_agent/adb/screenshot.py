@@ -7,9 +7,11 @@ import tempfile
 import uuid
 from dataclasses import dataclass
 from io import BytesIO
-from typing import Tuple
+from typing import Callable
 
 from PIL import Image
+
+CommandRunner = Callable[..., subprocess.CompletedProcess]
 
 
 @dataclass
@@ -22,7 +24,14 @@ class Screenshot:
     is_sensitive: bool = False
 
 
-def get_screenshot(device_id: str | None = None, timeout: int = 10) -> Screenshot:
+def get_screenshot(
+    device_id: str | None = None,
+    timeout: int = 10,
+    command_runner: CommandRunner = subprocess.run,
+    path_exists: Callable[[str], bool] = os.path.exists,
+    image_open: Callable[[str], Image.Image] = Image.open,
+    remove_file: Callable[[str], None] = os.remove,
+) -> Screenshot:
     """
     Capture a screenshot from the connected Android device.
 
@@ -42,7 +51,7 @@ def get_screenshot(device_id: str | None = None, timeout: int = 10) -> Screensho
 
     try:
         # Execute screenshot command
-        result = subprocess.run(
+        result = command_runner(
             adb_prefix + ["shell", "screencap", "-p", "/sdcard/tmp.png"],
             capture_output=True,
             text=True,
@@ -55,18 +64,18 @@ def get_screenshot(device_id: str | None = None, timeout: int = 10) -> Screensho
             return _create_fallback_screenshot(is_sensitive=True)
 
         # Pull screenshot to local temp path
-        subprocess.run(
+        command_runner(
             adb_prefix + ["pull", "/sdcard/tmp.png", temp_path],
             capture_output=True,
             text=True,
             timeout=5,
         )
 
-        if not os.path.exists(temp_path):
+        if not path_exists(temp_path):
             return _create_fallback_screenshot(is_sensitive=False)
 
         # Read and encode image
-        img = Image.open(temp_path)
+        img = image_open(temp_path)
         width, height = img.size
 
         buffered = BytesIO()
@@ -74,7 +83,7 @@ def get_screenshot(device_id: str | None = None, timeout: int = 10) -> Screensho
         base64_data = base64.b64encode(buffered.getvalue()).decode("utf-8")
 
         # Cleanup
-        os.remove(temp_path)
+        remove_file(temp_path)
 
         return Screenshot(
             base64_data=base64_data, width=width, height=height, is_sensitive=False

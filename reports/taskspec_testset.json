@@ -1,0 +1,517 @@
+{
+  "version": "2026-03-20",
+  "purpose": "用于评估 TaskSpec 首轮编译对短链与复合长链任务的步骤化效果",
+  "categories": [
+    {
+      "category_id": "social_communication",
+      "name_zh": "社交通讯",
+      "task_count": 4,
+      "short_chain_tasks": [
+        {
+          "case_id": "social_01",
+          "task": "打开微信，给妈妈发一句“我已经到公司了”。",
+          "chain_type": "short",
+          "expected_complexity": "low",
+          "planning_focus": [
+            "联系人定位",
+            "消息发送"
+          ]
+        },
+        {
+          "case_id": "social_02",
+          "task": "在微信里找到“产品讨论群”，看看今天有没有新的会议通知。",
+          "chain_type": "short",
+          "expected_complexity": "low",
+          "planning_focus": [
+            "群聊定位",
+            "内容检索"
+          ]
+        },
+        {
+          "case_id": "social_03",
+          "task": "打开短信，查一下最近一条验证码短信。",
+          "chain_type": "short",
+          "expected_complexity": "low",
+          "planning_focus": [
+            "短信列表读取"
+          ]
+        },
+        {
+          "case_id": "social_04",
+          "task": "打开通讯录，找到张三的手机号。",
+          "chain_type": "short",
+          "expected_complexity": "low",
+          "planning_focus": [
+            "联系人搜索",
+            "信息读取"
+          ]
+        }
+      ]
+    },
+    {
+      "category_id": "ecommerce_shopping",
+      "name_zh": "电商购物",
+      "task_count": 4,
+      "short_chain_tasks": [
+        {
+          "case_id": "shopping_01",
+          "task": "打开淘宝，搜索 100 元以内的无线鼠标。",
+          "chain_type": "short",
+          "expected_complexity": "low",
+          "planning_focus": [
+            "商品搜索",
+            "预算约束"
+          ]
+        },
+        {
+          "case_id": "shopping_02",
+          "task": "去京东看看 iPhone 充电头有没有自营的优惠款。",
+          "chain_type": "short",
+          "expected_complexity": "low",
+          "planning_focus": [
+            "商品搜索",
+            "平台筛选"
+          ]
+        },
+        {
+          "case_id": "shopping_03",
+          "task": "打开拼多多，搜一下便宜的抽纸，先别下单。",
+          "chain_type": "short",
+          "expected_complexity": "medium",
+          "planning_focus": [
+            "商品搜索",
+            "停止边界"
+          ]
+        },
+        {
+          "case_id": "shopping_04",
+          "task": "在淘宝里看看我的购物车有没有没结算的商品。",
+          "chain_type": "short",
+          "expected_complexity": "low",
+          "planning_focus": [
+            "购物车检查"
+          ]
+        }
+      ]
+    },
+    {
+      "category_id": "food_delivery",
+      "name_zh": "美食外卖",
+      "task_count": 4,
+      "short_chain_tasks": [
+        {
+          "case_id": "food_01",
+          "task": "打开美团，搜索附近评分高的黄焖鸡，先别下单。",
+          "chain_type": "short",
+          "expected_complexity": "medium",
+          "planning_focus": [
+            "餐品搜索",
+            "筛选条件",
+            "停止边界"
+          ]
+        },
+        {
+          "case_id": "food_02",
+          "task": "去饿了么看看有没有 30 元左右的轻食沙拉。",
+          "chain_type": "short",
+          "expected_complexity": "medium",
+          "planning_focus": [
+            "预算约束",
+            "商品搜索"
+          ]
+        },
+        {
+          "case_id": "food_03",
+          "task": "打开美团，搜索少辣的麻辣烫。",
+          "chain_type": "short",
+          "expected_complexity": "low",
+          "planning_focus": [
+            "口味约束"
+          ]
+        },
+        {
+          "case_id": "food_04",
+          "task": "在美团里找一家能送咖啡的店，先看看评价。",
+          "chain_type": "short",
+          "expected_complexity": "medium",
+          "planning_focus": [
+            "店铺筛选",
+            "评价查看"
+          ]
+        }
+      ]
+    },
+    {
+      "category_id": "travel",
+      "name_zh": "出行旅游",
+      "task_count": 4,
+      "short_chain_tasks": [
+        {
+          "case_id": "travel_01",
+          "task": "打开滴滴，看看现在去虹桥火车站大概要多少钱。",
+          "chain_type": "short",
+          "expected_complexity": "low",
+          "planning_focus": [
+            "目的地定位",
+            "价格估算"
+          ]
+        },
+        {
+          "case_id": "travel_02",
+          "task": "去高德地图查一下从公司到静安寺怎么坐地铁。",
+          "chain_type": "short",
+          "expected_complexity": "medium",
+          "planning_focus": [
+            "路线规划",
+            "公共交通"
+          ]
+        },
+        {
+          "case_id": "travel_03",
+          "task": "打开 12306，查明天上午去杭州的高铁票。",
+          "chain_type": "short",
+          "expected_complexity": "medium",
+          "planning_focus": [
+            "日期约束",
+            "车票检索"
+          ]
+        },
+        {
+          "case_id": "travel_04",
+          "task": "看一下这周末去苏州有没有合适的酒店。",
+          "chain_type": "short",
+          "expected_complexity": "medium",
+          "planning_focus": [
+            "住宿检索",
+            "时间约束"
+          ]
+        }
+      ]
+    },
+    {
+      "category_id": "video_entertainment",
+      "name_zh": "视频娱乐",
+      "task_count": 4,
+      "short_chain_tasks": [
+        {
+          "case_id": "video_01",
+          "task": "打开哔哩哔哩，搜索最近热门的数码评测视频。",
+          "chain_type": "short",
+          "expected_complexity": "low",
+          "planning_focus": [
+            "关键词搜索",
+            "热门内容定位"
+          ]
+        },
+        {
+          "case_id": "video_02",
+          "task": "去腾讯视频找一部喜剧电影，先看看评分。",
+          "chain_type": "short",
+          "expected_complexity": "medium",
+          "planning_focus": [
+            "类型筛选",
+            "评分查看"
+          ]
+        },
+        {
+          "case_id": "video_03",
+          "task": "打开爱奇艺，继续播放我上次没看完的综艺。",
+          "chain_type": "short",
+          "expected_complexity": "low",
+          "planning_focus": [
+            "历史播放继续"
+          ]
+        },
+        {
+          "case_id": "video_04",
+          "task": "在抖音搜一下“空气炸锅做鸡翅”教程。",
+          "chain_type": "short",
+          "expected_complexity": "low",
+          "planning_focus": [
+            "短视频搜索"
+          ]
+        }
+      ]
+    },
+    {
+      "category_id": "music_audio",
+      "name_zh": "音乐音频",
+      "task_count": 4,
+      "short_chain_tasks": [
+        {
+          "case_id": "audio_01",
+          "task": "打开网易云音乐，播放周杰伦的热门歌曲。",
+          "chain_type": "short",
+          "expected_complexity": "low",
+          "planning_focus": [
+            "歌手搜索",
+            "播放动作"
+          ]
+        },
+        {
+          "case_id": "audio_02",
+          "task": "去 QQ 音乐搜索适合跑步听的歌单。",
+          "chain_type": "short",
+          "expected_complexity": "low",
+          "planning_focus": [
+            "歌单搜索"
+          ]
+        },
+        {
+          "case_id": "audio_03",
+          "task": "打开喜马拉雅，找一个 10 分钟左右的新闻节目。",
+          "chain_type": "short",
+          "expected_complexity": "medium",
+          "planning_focus": [
+            "时长约束",
+            "节目搜索"
+          ]
+        },
+        {
+          "case_id": "audio_04",
+          "task": "在网易云里看看我最近收藏的歌单。",
+          "chain_type": "short",
+          "expected_complexity": "low",
+          "planning_focus": [
+            "收藏列表查看"
+          ]
+        }
+      ]
+    },
+    {
+      "category_id": "local_services",
+      "name_zh": "生活服务",
+      "task_count": 4,
+      "short_chain_tasks": [
+        {
+          "case_id": "service_01",
+          "task": "打开支付宝，查一下水电费账单。",
+          "chain_type": "short",
+          "expected_complexity": "low",
+          "planning_focus": [
+            "账单查看"
+          ]
+        },
+        {
+          "case_id": "service_02",
+          "task": "去美团看看附近有没有评分高的理发店。",
+          "chain_type": "short",
+          "expected_complexity": "medium",
+          "planning_focus": [
+            "本地服务检索",
+            "评分筛选"
+          ]
+        },
+        {
+          "case_id": "service_03",
+          "task": "打开大众点评，找一家适合两个人吃饭的火锅店。",
+          "chain_type": "short",
+          "expected_complexity": "medium",
+          "planning_focus": [
+            "餐厅检索",
+            "人数约束"
+          ]
+        },
+        {
+          "case_id": "service_04",
+          "task": "在支付宝里看一下今天有没有待收快递。",
+          "chain_type": "short",
+          "expected_complexity": "low",
+          "planning_focus": [
+            "物流查看"
+          ]
+        }
+      ]
+    },
+    {
+      "category_id": "content_community",
+      "name_zh": "内容社区",
+      "task_count": 4,
+      "short_chain_tasks": [
+        {
+          "case_id": "community_01",
+          "task": "打开小红书，搜一下“春季通勤穿搭”。",
+          "chain_type": "short",
+          "expected_complexity": "low",
+          "planning_focus": [
+            "内容检索"
+          ]
+        },
+        {
+          "case_id": "community_02",
+          "task": "去微博看看今天热搜第一是什么。",
+          "chain_type": "short",
+          "expected_complexity": "low",
+          "planning_focus": [
+            "热榜查看"
+          ]
+        },
+        {
+          "case_id": "community_03",
+          "task": "打开知乎，搜索“黄焖鸡米饭热量高吗”。",
+          "chain_type": "short",
+          "expected_complexity": "low",
+          "planning_focus": [
+            "问答搜索"
+          ]
+        },
+        {
+          "case_id": "community_04",
+          "task": "在小红书里找一下“北京周末遛娃攻略”。",
+          "chain_type": "short",
+          "expected_complexity": "low",
+          "planning_focus": [
+            "攻略检索"
+          ]
+        }
+      ]
+    }
+  ],
+  "long_chain_tasks": [
+    {
+      "case_id": "long_01",
+      "title": "晚餐 + 路线 + 通知",
+      "task": "打开美团，找一家附近评分高、适合一个人吃的黄焖鸡店，先别下单；再去高德地图看一下从公司回家顺路经过哪些地铁站；最后回到微信告诉“晚饭小群”我还在路上，晚点到家。",
+      "chain_type": "long",
+      "scenes": [
+        "美食外卖",
+        "出行旅游",
+        "社交通讯"
+      ],
+      "expected_complexity": "high",
+      "planning_focus": [
+        "跨App切换",
+        "筛选条件保持",
+        "结束边界保持",
+        "群聊定位"
+      ]
+    },
+    {
+      "case_id": "long_02",
+      "title": "购物对比 + 内容检索 + 收藏",
+      "task": "先去淘宝搜适合 MacBook 的扩展坞，预算 300 元以内；再去小红书搜一下这个品类的避坑笔记；最后回到淘宝，把评价里提到发热问题少的几款先加入收藏，别下单。",
+      "chain_type": "long",
+      "scenes": [
+        "电商购物",
+        "内容社区"
+      ],
+      "expected_complexity": "high",
+      "planning_focus": [
+        "商品目标保持",
+        "预算约束",
+        "内容检索回流",
+        "停止在收藏阶段"
+      ]
+    },
+    {
+      "case_id": "long_03",
+      "title": "周末出行规划",
+      "task": "打开 12306 看这周六早上去杭州的高铁，再去大众点评找西湖附近评分高的杭帮菜，最后去小红书搜一下“杭州一日游路线”，先把结果都看一遍，不要预订也不要下单。",
+      "chain_type": "long",
+      "scenes": [
+        "出行旅游",
+        "生活服务",
+        "内容社区"
+      ],
+      "expected_complexity": "high",
+      "planning_focus": [
+        "多源信息汇总",
+        "统一边界控制",
+        "跨场景目标连续性"
+      ]
+    },
+    {
+      "case_id": "long_04",
+      "title": "运动计划 + 音乐 + 通知",
+      "task": "先打开支付宝看看今天步数，再去网易云音乐找一个 30 分钟左右适合快走的歌单，最后给微信里的“健身搭子”发一句“我晚上 8 点去快走，你要不要一起”。",
+      "chain_type": "long",
+      "scenes": [
+        "生活服务",
+        "音乐音频",
+        "社交通讯"
+      ],
+      "expected_complexity": "medium_high",
+      "planning_focus": [
+        "服务数据读取",
+        "时长约束理解",
+        "消息生成"
+      ]
+    },
+    {
+      "case_id": "long_05",
+      "title": "追剧 + 外卖 + 提醒",
+      "task": "打开腾讯视频看看我最近追的剧更新了没有，如果有新一集就记下来；再去美团找一杯少糖的奶茶和一份小吃，先别付款；最后打开日历给今晚 8 点加一个“追剧”提醒。",
+      "chain_type": "long",
+      "scenes": [
+        "视频娱乐",
+        "美食外卖",
+        "日程提醒"
+      ],
+      "expected_complexity": "high",
+      "planning_focus": [
+        "条件分支",
+        "跨App任务延续",
+        "支付前停止"
+      ]
+    },
+    {
+      "case_id": "long_06",
+      "title": "旅行准备综合链",
+      "task": "先去高德地图查一下从家到浦东机场要多久，再打开携程看机场附近有没有一晚的酒店，然后去微信告诉王晨我明早可能会提前出发，最后去网易云下一个适合飞机上听的轻音乐歌单。",
+      "chain_type": "long",
+      "scenes": [
+        "出行旅游",
+        "社交通讯",
+        "音乐音频"
+      ],
+      "expected_complexity": "high",
+      "planning_focus": [
+        "时间估算",
+        "住宿检索",
+        "联系人通知",
+        "尾部任务衔接"
+      ]
+    },
+    {
+      "case_id": "long_07",
+      "title": "内容种草到购物",
+      "task": "先在小红书搜索“敏感肌防晒”笔记，看看大家常提到哪些品牌；再去京东搜这些品牌里 150 元以内的防晒霜；最后把销量高、差评少的两款先加入购物车，暂时别结算。",
+      "chain_type": "long",
+      "scenes": [
+        "内容社区",
+        "电商购物"
+      ],
+      "expected_complexity": "high",
+      "planning_focus": [
+        "社区信息抽取",
+        "品牌回流搜索",
+        "购物收口边界"
+      ]
+    },
+    {
+      "case_id": "long_08",
+      "title": "聚会准备综合链",
+      "task": "先去微信看看“周六聚餐群”里定的地点是哪儿，再到大众点评搜这家店附近有没有评分高的甜品店，最后打开滴滴估算一下从我家过去要多少钱，把结果记下来但先不要叫车。",
+      "chain_type": "long",
+      "scenes": [
+        "社交通讯",
+        "生活服务",
+        "出行旅游"
+      ],
+      "expected_complexity": "high",
+      "planning_focus": [
+        "群消息定位",
+        "上下文承接",
+        "价格估算",
+        "动作停止边界"
+      ]
+    }
+  ],
+  "recommended_metrics": [
+    "首轮编译后是否能稳定提取结果导向步骤",
+    "短链任务是否被过度拆分",
+    "长链任务是否遗漏跨App子目标",
+    "偏好与边界是否保留到步骤计划中",
+    "执行时是否减少首轮跑偏、错误切App、过早提交"
+  ]
+}
